@@ -15,6 +15,7 @@ export default function Quotes() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const [editingQuote, setEditingQuote] = useState<Quote | null>(null);
   const [formData, setFormData] = useState({
     clientId: '',
     items: [] as any[],
@@ -64,13 +65,23 @@ export default function Quotes() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await addDoc(collection(db, 'quotes'), {
-        ...formData,
-        totalValue: finalTotal,
-        totalCost: totals.cost,
-        createdAt: serverTimestamp()
-      });
+      if (editingQuote) {
+        await updateDoc(doc(db, 'quotes', editingQuote.id), {
+          ...formData,
+          totalValue: finalTotal,
+          totalCost: totals.cost,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await addDoc(collection(db, 'quotes'), {
+          ...formData,
+          totalValue: finalTotal,
+          totalCost: totals.cost,
+          createdAt: serverTimestamp()
+        });
+      }
       setIsModalOpen(false);
+      setEditingQuote(null);
       resetForm();
       fetchData();
     } catch (e) {
@@ -80,6 +91,7 @@ export default function Quotes() {
   }
 
   function resetForm() {
+    setEditingQuote(null);
     setFormData({
       clientId: '',
       items: [],
@@ -110,6 +122,19 @@ export default function Quotes() {
         }]
       }));
     }
+  };
+
+  const handleEdit = (quote: Quote) => {
+    setEditingQuote(quote);
+    setFormData({
+      clientId: quote.clientId,
+      items: quote.items || [],
+      discount: quote.discount || 0,
+      status: quote.status || QuoteStatus.DRAFT,
+      notes: quote.notes || '',
+      validUntil: quote.validUntil || ''
+    });
+    setIsModalOpen(true);
   };
 
   const removeItem = (index: number) => {
@@ -202,6 +227,12 @@ export default function Quotes() {
               </div>
 
               <div className="flex gap-2 pl-4 border-l border-slate-800">
+                <button 
+                  onClick={() => handleEdit(quote)}
+                  className="p-2 text-slate-400 hover:text-blue-500 rounded-lg hover:bg-slate-800" title="Editar Orçamento"
+                >
+                  <Calculator size={20} />
+                </button>
                 <button 
                   onClick={() => setPreviewQuote(quote)}
                   className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800" title="Ver Proposta"
@@ -351,8 +382,10 @@ export default function Quotes() {
         <div className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
             <div className="p-6 border-b border-slate-800 flex justify-between bg-slate-800/20">
-              <h2 className="text-2xl font-bold text-white uppercase tracking-tighter">Gerar Orçamento Pro</h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white"><X size={28}/></button>
+              <h2 className="text-2xl font-bold text-white uppercase tracking-tighter">
+                {editingQuote ? 'Editar Orçamento' : 'Gerar Orçamento Pro'}
+              </h2>
+              <button onClick={() => { setIsModalOpen(false); setEditingQuote(null); }} className="text-slate-400 hover:text-white"><X size={28}/></button>
             </div>
 
             <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -442,12 +475,39 @@ export default function Quotes() {
                   </div>
                 </div>
 
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-3">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Status do Orçamento</label>
+                    <select 
+                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-4 text-white appearance-none"
+                      value={formData.status}
+                      onChange={e => setFormData({...formData, status: e.target.value as QuoteStatus})}
+                    >
+                      {Object.values(QuoteStatus).map(status => (
+                        <option key={status} value={status}>
+                          {status.charAt(0).toUpperCase() + status.slice(1)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Validade</label>
+                    <input 
+                      type="date"
+                      className="w-full bg-slate-800 border border-slate-700 rounded-xl p-4 text-white"
+                      value={formData.validUntil}
+                      onChange={e => setFormData({...formData, validUntil: e.target.value})}
+                    />
+                  </div>
+                </div>
+
                 <div className="space-y-3">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Observações Comerciais</label>
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-widest">Observações</label>
                   <textarea 
                     rows={3} 
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl p-4 text-white"
-                    placeholder="Inclua condições de pagamento, validade, etc..."
+                    placeholder="Inclua condições de pagamento, observações importantes, etc..."
                     value={formData.notes}
                     onChange={e => setFormData({...formData, notes: e.target.value})}
                   />

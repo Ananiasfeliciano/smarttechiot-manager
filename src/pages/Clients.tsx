@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { collection, addDoc, getDocs, query, orderBy, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, orderBy, deleteDoc, doc, updateDoc, serverTimestamp, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Client, ClientType, ClientStatus } from '../types';
 import { 
@@ -13,7 +13,11 @@ import {
   History, 
   Trash2, 
   Edit,
-  Eye
+  Eye,
+  X,
+  Calendar,
+  Clock,
+  CheckCircle2
 } from 'lucide-react';
 import { cn, formatDate } from '../lib/utils';
 
@@ -23,6 +27,13 @@ export default function Clients() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const [selectedClientForHistory, setSelectedClientForHistory] = useState<Client | null>(null);
+  const [historyData, setHistoryData] = useState<{
+    quotes: any[];
+    serviceOrders: any[];
+    appointments: any[];
+  }>({ quotes: [], serviceOrders: [], appointments: [] });
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -95,6 +106,32 @@ export default function Clients() {
     if (confirm('Tem certeza que deseja excluir este cliente?')) {
       await deleteDoc(doc(db, 'clients', id));
       fetchClients();
+    }
+  }
+
+  async function fetchClientHistory(client: Client) {
+    setSelectedClientForHistory(client);
+    setLoadingHistory(true);
+    try {
+      const quotesQuery = query(collection(db, 'quotes'), where('clientId', '==', client.id));
+      const osQuery = query(collection(db, 'service_orders'), where('clientId', '==', client.id));
+      const appQuery = query(collection(db, 'appointments'), where('clientId', '==', client.id));
+
+      const [quotesSnap, osSnap, appSnap] = await Promise.all([
+        getDocs(quotesQuery),
+        getDocs(osQuery),
+        getDocs(appQuery)
+      ]);
+
+      setHistoryData({
+        quotes: quotesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })),
+        serviceOrders: osSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })),
+        appointments: appSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+      });
+    } catch (e) {
+      console.error('Error fetching client history:', e);
+    } finally {
+      setLoadingHistory(false);
     }
   }
 
@@ -193,6 +230,13 @@ export default function Clients() {
                 </td>
                 <td className="px-6 py-4 text-right">
                   <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button 
+                      onClick={() => fetchClientHistory(client)}
+                      className="p-2 text-slate-400 hover:text-blue-500 rounded-lg hover:bg-slate-800"
+                      title="Ver Histórico"
+                    >
+                      <History className="w-4 h-4" />
+                    </button>
                     <button 
                       onClick={() => { setEditingClient(client); setFormData(client); setIsModalOpen(true); }}
                       className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
@@ -362,8 +406,183 @@ export default function Clients() {
           </div>
         </div>
       )}
+
+      {selectedClientForHistory && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
+            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-800/20">
+              <div>
+                <h2 className="text-xl font-bold text-white">Histórico do Cliente</h2>
+                <p className="text-sm text-slate-400">{selectedClientForHistory.name}</p>
+              </div>
+              <button 
+                onClick={() => setSelectedClientForHistory(null)} 
+                className="text-slate-400 hover:text-white"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto space-y-8">
+              {loadingHistory ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                </div>
+              ) : (
+                <>
+                  {/* Appointments Section */}
+                  <section className="space-y-6">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                      <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                         <Calendar className="w-5 h-5 text-blue-500" />
+                         Agendamentos e Atendimentos
+                      </h3>
+                      <div className="flex gap-4 text-[10px] font-black uppercase tracking-widest text-slate-500">
+                        <div className="flex items-center gap-1.5">
+                          <div className="w-2 h-2 rounded-full bg-blue-500"></div> Próximos
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <div className="w-2 h-2 rounded-full bg-slate-600"></div> Passados
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4">
+                      {historyData.appointments.length === 0 ? (
+                        <p className="text-sm text-slate-500 bg-slate-800/20 p-4 rounded-xl border border-slate-800/50 italic">Nenhum registro de agenda encontrado para este cliente.</p>
+                      ) : (
+                        (() => {
+                           const now = new Date();
+                           const sorted = [...historyData.appointments].sort((a, b) => b.date.localeCompare(a.date));
+                           const upcoming = sorted.filter(app => new Date(app.date + 'T' + app.startTime) >= now);
+                           const past = sorted.filter(app => new Date(app.date + 'T' + app.startTime) < now);
+
+                           return (
+                             <div className="space-y-6">
+                               {upcoming.length > 0 && (
+                                 <div className="space-y-3">
+                                   <span className="text-[10px] font-black text-blue-500 uppercase tracking-widest bg-blue-500/10 px-2 py-0.5 rounded">Próximos Compromissos</span>
+                                   {upcoming.map(app => (
+                                     <div key={app.id} className="bg-blue-600/5 border border-blue-500/20 p-4 rounded-2xl flex items-center justify-between group hover:bg-blue-600/10 transition-all">
+                                       <div className="flex items-center gap-4">
+                                         <div className="w-10 h-10 rounded-xl bg-blue-600/20 flex flex-col items-center justify-center text-blue-400 font-bold">
+                                           <span className="text-[10px] leading-none">{formatDate(app.date).split('/')[0]}</span>
+                                           <span className="text-[8px] uppercase">{formatDate(app.date).split('/')[1]}</span>
+                                         </div>
+                                         <div>
+                                           <div className="font-bold text-white group-hover:text-blue-400 transition-colors uppercase text-sm">{app.title}</div>
+                                           <div className="text-xs text-slate-400 flex items-center gap-2">
+                                             <Clock className="w-3 h-3" /> {app.startTime}
+                                           </div>
+                                         </div>
+                                       </div>
+                                       <span className="text-[9px] font-black uppercase tracking-widest px-2 py-1 bg-blue-500/20 text-blue-400 rounded-lg">Confirmado</span>
+                                     </div>
+                                   ))}
+                                 </div>
+                               )}
+
+                               {past.length > 0 && (
+                                 <div className="space-y-3">
+                                   <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Histórico de Atendimentos</span>
+                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                     {past.map(app => (
+                                       <div key={app.id} className="bg-slate-800/30 border border-slate-800/50 p-3 rounded-xl flex items-center justify-between opacity-80 hover:opacity-100 transition-all">
+                                         <div className="flex items-center gap-3">
+                                           <CheckCircle2 className="w-4 h-4 text-green-500/50" />
+                                           <div>
+                                             <div className="text-xs font-bold text-slate-300">{app.title}</div>
+                                             <div className="text-[10px] text-slate-500">{formatDate(app.date)}</div>
+                                           </div>
+                                         </div>
+                                         <span className={cn(
+                                           "text-[8px] font-bold uppercase px-1.5 py-0.5 rounded",
+                                           app.status === 'completed' ? "bg-green-500/10 text-green-500" : "bg-slate-700 text-slate-400"
+                                         )}>
+                                           {app.status}
+                                         </span>
+                                       </div>
+                                     ))}
+                                   </div>
+                                 </div>
+                                )}
+                             </div>
+                           )
+                        })()
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Quotes Section */}
+                  <section className="space-y-4">
+                    <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                       <Eye className="w-5 h-5 text-purple-500" />
+                       Orçamentos Enviados
+                    </h3>
+                    <div className="grid grid-cols-1 gap-3">
+                      {historyData.quotes.length === 0 ? (
+                        <p className="text-sm text-slate-500 bg-slate-800/20 p-4 rounded-xl border border-slate-800/50">Nenhum orçamento enviado.</p>
+                      ) : (
+                        historyData.quotes.map(quote => (
+                          <div key={quote.id} className="bg-slate-800/30 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                            <div>
+                              <div className="font-medium text-white">ORÇ #{quote.id.slice(0, 6).toUpperCase()}</div>
+                              <div className="text-xs text-slate-400">Total: R$ {quote.totalValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div>
+                            </div>
+                            <span className={cn(
+                              "text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded",
+                              quote.status === 'approved' ? "bg-green-500/10 text-green-500" : "bg-slate-500/10 text-slate-400"
+                            )}>
+                              {quote.status}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Service Orders Section */}
+                  <section className="space-y-4">
+                    <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                       <MapPin className="w-5 h-5 text-amber-500" />
+                       Ordens de Serviço (OS)
+                    </h3>
+                    <div className="grid grid-cols-1 gap-3">
+                      {historyData.serviceOrders.length === 0 ? (
+                        <p className="text-sm text-slate-500 bg-slate-800/20 p-4 rounded-xl border border-slate-800/50">Nenhuma OS registrada.</p>
+                      ) : (
+                        historyData.serviceOrders.map(os => (
+                          <div key={os.id} className="bg-slate-800/30 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                            <div>
+                              <div className="font-medium text-white">OS #{os.id.slice(0, 6).toUpperCase()}</div>
+                              <div className="text-xs text-slate-400">{os.type} - {os.technician}</div>
+                            </div>
+                            <span className={cn(
+                              "text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded",
+                              os.status === 'completed' ? "bg-green-500/10 text-green-500" : "bg-blue-500/10 text-blue-400"
+                            )}>
+                              {os.status}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </section>
+                </>
+              )}
+            </div>
+            
+            <div className="px-6 py-4 border-t border-slate-800 bg-slate-800/20">
+              <button 
+                onClick={() => setSelectedClientForHistory(null)}
+                className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-medium transition-all"
+              >
+                Fechar Histórico
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
-
-import { X } from 'lucide-react';

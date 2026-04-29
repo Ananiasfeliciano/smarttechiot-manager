@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { collection, addDoc, getDocs, query, orderBy, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Supplier } from '../types';
-import { Truck, Plus, Search, Edit, Trash2, X, Phone, Mail, Globe, Briefcase } from 'lucide-react';
+import { Truck, Plus, Search, Edit, Trash2, X, Phone, Mail, Globe, Briefcase, Clock } from 'lucide-react';
 
 export default function Suppliers() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -102,8 +102,24 @@ export default function Suppliers() {
               
               <div className="space-y-2 text-sm text-slate-400">
                 <div className="flex items-center gap-2"><Phone className="w-4 h-4" /> {s.phone || 'Sem fone'}</div>
-                <div className="flex items-center gap-2"><Mail className="w-4 h-4" /> {s.email || 'Sem e-mail'}</div>
-                <div className="flex items-center gap-2"><Globe className="w-4 h-4" /> {s.website || 'Sem site'}</div>
+                <div className="flex items-center gap-2">
+                  <Mail className="w-4 h-4" /> 
+                  <a href={`mailto:${s.email}`} className="hover:text-blue-400 transition-colors">{s.email || 'Sem e-mail'}</a>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Globe className="w-4 h-4" /> 
+                  <a href={s.website?.startsWith('http') ? s.website : `https://${s.website}`} target="_blank" rel="noopener noreferrer" className="hover:text-blue-400 transition-colors">
+                    {s.website || 'Sem site'}
+                  </a>
+                </div>
+                {s.notes && (
+                  <div className="mt-4 pt-4 border-t border-slate-700/50 space-y-2">
+                    <div className="flex gap-2 text-[11px] text-slate-500 italic">
+                      <Clock className="w-3 h-3 shrink-0 mt-0.5" />
+                      <span className="line-clamp-3 leading-relaxed">{s.notes}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -123,8 +139,12 @@ export default function Suppliers() {
                <input className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white" value={formData.productType} onChange={e => setFormData({...formData, productType: e.target.value})} /></div>
                <div><label className="text-xs text-slate-500 uppercase font-bold">Fone</label>
                <input className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} /></div>
+               <div><label className="text-xs text-slate-500 uppercase font-bold">Site</label>
+               <input className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white" value={formData.website} onChange={e => setFormData({...formData, website: e.target.value})} /></div>
                <div><label className="text-xs text-slate-500 uppercase font-bold">E-mail</label>
                <input className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} /></div>
+               <div className="col-span-2"><label className="text-xs text-slate-500 uppercase font-bold">Observações</label>
+               <textarea rows={2} className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white" value={formData.notes} onChange={e => setFormData({...formData, notes: e.target.value})} /></div>
                <div className="col-span-2 flex justify-end gap-3 mt-4">
                  <button type="button" onClick={() => setIsModalOpen(false)} className="px-6 py-2 text-slate-400">Cancelar</button>
                  <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2 rounded-lg font-bold">Salvar</button>

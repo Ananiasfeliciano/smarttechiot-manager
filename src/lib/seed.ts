@@ -14,6 +14,14 @@ export async function seedInitialData() {
         { name: 'Mazer Distribuidora', productType: 'Informática/Redes' },
         { name: 'Pauta Distribuidora', productType: 'Informática/Redes' },
         { name: 'Fujioka Distribuidor', productType: 'Eletrônicos/Redes' },
+        { 
+          name: 'NeoAvant', 
+          productType: 'Loja Online/Atendimento', 
+          website: 'neoavant.com.br',
+          phone: '(11) 91752-5589',
+          email: 'faleconosco@neoavant.com.br',
+          notes: 'WhatsApp: (11) 91752-5589, Telefone: (11) 3355-2220. Atendimento: Segunda a Quinta (08h às 18h), Sexta (08h às 17h).'
+        },
       ];
       
       const supplierIds: string[] = [];

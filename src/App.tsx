@@ -38,6 +38,7 @@ import Financial from './pages/Financial';
 import Inventory from './pages/Inventory';
 import Catalog from './pages/Catalog';
 import Agenda from './pages/Agenda';
+import Reminders from './components/Reminders';
 
 const SidebarItem = ({ to, icon: Icon, label, active, onClick }: any) => (
   <Link
@@ -77,6 +78,7 @@ const Layout = ({ user, children }: { user: User, children: React.ReactNode }) =
 
   return (
     <div className="flex h-screen bg-slate-950 text-slate-100 overflow-hidden">
+      <Reminders />
       {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && (
         <div 
