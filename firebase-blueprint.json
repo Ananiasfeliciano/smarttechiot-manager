@@ -1,0 +1,192 @@
+{
+  "entities": {
+    "Client": {
+      "title": "Client",
+      "description": "Customer information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "document": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "type": { "type": "string", "enum": ["residential", "commercial", "enterprise"] },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive", "prospect"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "type", "status"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Supplier information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "document": { "type": "string" },
+        "contact": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "website": { "type": "string" },
+        "productType": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Inventory product",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "costPrice": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "stock": { "type": "integer" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive"] }
+      },
+      "required": ["name", "category", "costPrice", "salePrice", "stock"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Service catalog",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "minPrice": { "type": "number" },
+        "maxPrice": { "type": "number" },
+        "estimatedTime": { "type": "string" }
+      },
+      "required": ["name", "minPrice"]
+    },
+    "Kit": {
+      "title": "Kit",
+      "description": "Pre-packaged solutions",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "string" } },
+        "costPrice": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" }
+      },
+      "required": ["name", "costPrice", "salePrice"]
+    },
+    "Quote": {
+      "title": "Quote",
+      "description": "Sales quotation",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string" },
+        "items": { "type": "array" },
+        "discount": { "type": "number" },
+        "totalValue": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "sent", "approved", "rejected"] },
+        "validUntil": { "type": "string", "format": "date" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientId", "status", "totalValue"]
+    },
+    "ServiceOrder": {
+      "title": "Service Order",
+      "description": "Documented technical service",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "technician": { "type": "string" },
+        "type": { "type": "string" },
+        "itemsUsed": { "type": "array" },
+        "problemDescription": { "type": "string" },
+        "solutionApplied": { "type": "string" },
+        "value": { "type": "number" },
+        "cost": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "in_progress", "completed", "cancelled"] }
+      },
+      "required": ["clientId", "status", "date"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Fiscal document",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string" },
+        "type": { "type": "string", "enum": ["NF-e", "NFS-e", "NFC-e"] },
+        "items": { "type": "array" },
+        "totalValue": { "type": "number" },
+        "taxes": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "issued", "cancelled", "rejected"] },
+        "issueDate": { "type": "string", "format": "date-time" },
+        "number": { "type": "string" },
+        "relatedObjectId": { "type": "string" }
+      },
+      "required": ["clientId", "type", "totalValue", "status"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Scheduled service or meeting",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "title": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "confirmed", "completed", "cancelled"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientId", "date", "startTime", "status"]
+    }
+  },
+  "firestore": {
+    "/clients/{clientId}": {
+      "schema": "Client",
+      "description": "Clients collection"
+    },
+    "/suppliers/{supplierId}": {
+      "schema": "Supplier",
+      "description": "Suppliers collection"
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Products collection"
+    },
+    "/services/{serviceId}": {
+      "schema": "Service",
+      "description": "Services catalog"
+    },
+    "/kits/{kitId}": {
+      "schema": "Kit",
+      "description": "Predefined kits"
+    },
+    "/quotes/{quoteId}": {
+      "schema": "Quote",
+      "description": "Quotations"
+    },
+    "/serviceOrders/{osId}": {
+      "schema": "ServiceOrder",
+      "description": "Service Orders"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": "Invoice",
+      "description": "Invoices"
+    },
+    "/appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "Appointments and Schedule"
+    }
+  }
+}

@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitives & Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // --- Validation Blueprints ---
+
+    function isValidClient(data) {
+      return data.keys().hasAll(['name', 'phone', 'type', 'status'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 255
+        && data.phone is string && data.phone.size() <= 32
+        && data.type in ['residential', 'commercial', 'enterprise']
+        && data.status in ['active', 'inactive', 'prospect'];
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'category', 'costPrice', 'salePrice', 'stock'])
+        && data.name is string && data.name.size() <= 255
+        && data.costPrice is number && data.costPrice >= 0
+        && data.salePrice is number && data.salePrice >= 0
+        && data.stock is int;
+    }
+
+    function isValidQuote(data) {
+      return data.keys().hasAll(['clientId', 'status', 'totalValue', 'totalCost'])
+        && isValidId(data.clientId)
+        && data.status in ['draft', 'sent', 'approved', 'rejected']
+        && data.totalValue is number && data.totalCost is number;
+    }
+
+    function isValidOS(data) {
+      return data.keys().hasAll(['clientId', 'status', 'date'])
+        && isValidId(data.clientId)
+        && data.status in ['scheduled', 'in_progress', 'completed', 'cancelled'];
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll(['clientId', 'date', 'startTime', 'status'])
+        && isValidId(data.clientId)
+        && data.status in ['scheduled', 'confirmed', 'completed', 'cancelled']
+        && data.date is string && data.startTime is string;
+    }
+
+    // --- Collection Rules ---
+
+    // Connection Test Path (Pillar 3 exception for testing)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /clients/{clientId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn() && isValidId(clientId);
+      allow create: if isSignedIn() && isValidClient(incoming());
+      allow update: if isSignedIn() && isValidClient(incoming()) 
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'address', 'type', 'status', 'notes', 'logoUrl', 'updatedAt', 'document']);
+      allow delete: if isSignedIn();
+    }
+
+    match /products/{productId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn() && isValidId(productId);
+      allow create: if isSignedIn() && isValidProduct(incoming());
+      allow update: if isSignedIn() && isValidProduct(incoming());
+      allow delete: if isSignedIn();
+    }
+
+    match /suppliers/{supplierId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+
+    match /services/{serviceId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+
+    match /kits/{kitId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+
+    match /quotes/{quoteId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn() && isValidId(quoteId);
+      allow create: if isSignedIn() && isValidQuote(incoming());
+      allow update: if isSignedIn() && isValidQuote(incoming());
+      allow delete: if isSignedIn();
+    }
+
+    match /serviceOrders/{osId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn() && isValidId(osId);
+      allow create: if isSignedIn() && isValidOS(incoming());
+      allow update: if isSignedIn() && isValidOS(incoming());
+      allow delete: if isSignedIn();
+    }
+
+    match /invoices/{invoiceId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+
+    match /appointments/{appointmentId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn() && isValidId(appointmentId);
+      allow create: if isSignedIn() && isValidAppointment(incoming());
+      allow update: if isSignedIn() && isValidAppointment(incoming());
+      allow delete: if isSignedIn();
+    }
+  }
+}

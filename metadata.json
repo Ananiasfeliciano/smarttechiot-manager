@@ -1,0 +1,6 @@
+{
+  "name": "SMARTTECH IoT Manager",
+  "description": "Sistema completo de gestão para a SMARTTECH IoT, gerenciando clientes, produtos, serviços, kits, orçamentos e ordens de serviço.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
