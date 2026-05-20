@@ -40,6 +40,7 @@ export default function Agenda() {
     startTime: '09:00',
     endTime: '10:00',
     notes: '',
+    estimatedValue: 0,
     status: AppointmentStatus.SCHEDULED
   });
 
@@ -124,6 +125,7 @@ export default function Agenda() {
       startTime: app.startTime,
       endTime: app.endTime,
       notes: app.notes,
+      estimatedValue: app.estimatedValue || 0,
       status: app.status
     });
     setIsModalOpen(true);
@@ -138,6 +140,7 @@ export default function Agenda() {
       startTime: '09:00',
       endTime: '10:00',
       notes: '',
+      estimatedValue: 0,
       status: AppointmentStatus.SCHEDULED
     });
     setEditingAppointment(null);
@@ -352,6 +355,14 @@ export default function Agenda() {
                                    <span className="truncate">{client?.address || 'Local Remoto / Pendente'}</span>
                                 </div>
                               </div>
+                              {app.estimatedValue > 0 && (
+                                <div className="space-y-1.5">
+                                  <span className="text-[9px] font-black text-slate-600 uppercase tracking-widest block">Investimento Previsto</span>
+                                  <div className="flex items-center gap-3 text-sm font-bold text-blue-400">
+                                     <span className="font-mono text-sm">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(app.estimatedValue)}</span>
+                                  </div>
+                                </div>
+                              )}
                            </div>
                         </div>
 
@@ -461,6 +472,18 @@ export default function Agenda() {
                       onChange={e => setFormData({...formData, endTime: e.target.value})}
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] block mb-3">Valor Estimado do Serviço (R$)</label>
+                  <input 
+                    type="number"
+                    step="0.01"
+                    placeholder="0,00"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-2xl p-5 text-white outline-none focus:ring-2 focus:ring-blue-600 font-bold"
+                    value={formData.estimatedValue || ''}
+                    onChange={e => setFormData({...formData, estimatedValue: parseFloat(e.target.value) || 0})}
+                  />
                 </div>
 
                 <div>

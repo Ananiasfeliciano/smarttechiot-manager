@@ -150,5 +150,6 @@ export interface Appointment {
   endTime: string;
   status: AppointmentStatus;
   notes: string;
+  estimatedValue?: number;
   createdAt: any;
 }
